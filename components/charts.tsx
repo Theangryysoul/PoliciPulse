@@ -1,5 +1,5 @@
 "use client";
-// Lightweight SVG charts in the PolicyPulse palette. No chart library needed.
+// Lightweight SVG charts in the PoliciPulse palette. No chart library needed.
 import { compactMoney, money } from "@/lib/analysis";
 import type { MonthBucket } from "@/lib/analysis";
 

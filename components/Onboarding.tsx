@@ -6,6 +6,7 @@ import { SPECIALITIES } from "@/lib/settings";
 import { cleanPhone } from "@/lib/normalize";
 import { resizeImage } from "@/lib/image";
 import { Avatar, ThemePicker } from "./ui";
+import SiteFooter from "./SiteFooter";
 
 type Props = {
   userEmail: string;
@@ -64,9 +65,9 @@ export default function Onboarding({ userEmail, initial, theme, onThemeChangeAct
   return (
     <div className="onboard" data-theme={theme}>
       <div className="onboard-card" aria-busy={saving}>
-        <div className="onboard-brand"><div className="brand-icon"><ShieldCheck size={22} /></div><div><strong>PolicyPulse</strong><small>DATA INTELLIGENCE</small></div></div>
+        <div className="onboard-brand"><img className="brand-icon" src="/policipulse-mark.svg" alt="PoliciPulse logo" /><div><strong>PoliciPulse</strong><small>DATA INTELLIGENCE</small></div></div>
         <h1>Welcome! Let’s set up your workspace</h1>
-        <p className="onboard-sub">A few quick details so PolicyPulse can personalise your messages and dashboard. You can change all of this later in Settings.</p>
+        <p className="onboard-sub">A few quick details so PoliciPulse can personalise your messages and dashboard. You can change all of this later in Settings.</p>
 
         <div className="photo-row">
           <Avatar photo={f.photo} name={f.name || userEmail} className="photo-preview" />
@@ -106,6 +107,7 @@ export default function Onboarding({ userEmail, initial, theme, onThemeChangeAct
         {saveError && <p className="field-error" role="alert">{saveError}</p>}
         <p className="onboard-foot"><ShieldCheck size={12} /> Signed in as {userEmail}. Your workspace is saved to your private Supabase account.</p>
       </div>
+      <SiteFooter className="onboard-site-footer" />
     </div>
   );
 }

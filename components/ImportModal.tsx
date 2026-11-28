@@ -109,7 +109,7 @@ export default function ImportModal({ existing, onCloseAction, onDoneAction }: P
         <div className="modal-head">
           <div className="modal-title">
             <div className="hero-icon"><CloudUpload size={20} /></div>
-            <div><h2 id="import-title">Add your policy files</h2><p>Excel or CSV from any insurer. PolicyPulse reads, cleans and analyses them.</p></div>
+            <div><h2 id="import-title">Add your policy files</h2><p>Excel or CSV from any insurer. PoliciPulse reads, cleans and analyses them.</p></div>
           </div>
           <button className="icon-button" onClick={onCloseAction} aria-label="Close"><X size={18} /></button>
         </div>
@@ -184,7 +184,7 @@ export default function ImportModal({ existing, onCloseAction, onDoneAction }: P
 
                 {preview && preview.fresh.length > 0 && (
                   <>
-                    <div className="preview-head"><b>How PolicyPulse reads your first rows</b><span>Check the dates and phone numbers look right</span></div>
+                    <div className="preview-head"><b>How PoliciPulse reads your first rows</b><span>Check the dates and phone numbers look right</span></div>
                     <div className="preview-wrap">
                       <table>
                         <thead><tr><th>Customer</th><th>Policy no.</th><th>Insurer</th><th>Type</th><th>Phone</th><th>Expiry</th><th>Premium</th></tr></thead>

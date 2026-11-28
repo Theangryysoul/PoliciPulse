@@ -140,7 +140,7 @@ test("an invalid analytics date range displays an empty chart without SVG errors
   await navigate(page, "Analytics");
   await page.getByLabel("Expiry from", { exact: true }).fill("2026-12-01");
   await page.getByLabel("Expiry to", { exact: true }).fill("2026-10-01");
-  await expect(page.getByRole("alert")).toContainText("start date must be on or before");
+  await expect(page.getByRole("alert").filter({ hasText: "start date must be on or before" })).toContainText("start date must be on or before");
   await expect(page.getByText("No months to show for this date range.")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -149,6 +149,6 @@ test("reports a load failure without overwriting cloud data", async ({ page }) =
   const state = await mockWorkspace(page);
   state.failLoads = true;
   await page.goto("/dashboard");
-  await expect(page.getByRole("alert")).toContainText("Fictional load failure");
+  await expect(page.getByRole("alert").filter({ hasText: "Fictional load failure" })).toContainText("Fictional load failure");
   expect(state.log.filter((line) => line.startsWith("POST /rest/v1/"))).toEqual([]);
 });

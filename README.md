@@ -1,13 +1,13 @@
-# PolicyPulse
+# PoliciPulse
 
-Insurance agents work from spreadsheets sent by many insurers. PolicyPulse takes those Excel/CSV files, cleans them,
+Insurance agents work from spreadsheets sent by many insurers. PoliciPulse takes those Excel/CSV files, cleans them,
 and turns them into one searchable, traceable view with live renewal analysis.
 
 ## Core workflow
 
 1. **Create an account or sign in** with Supabase Auth. Each account gets an isolated workspace.
 2. **Add files**: choose one or many `.xlsx`, `.xls` or `.csv` files. Every visible sheet is read.
-3. **Match columns**: PolicyPulse finds the header row (even under a title row), suggests which column is which
+3. **Match columns**: PoliciPulse finds the header row (even under a title row), suggests which column is which
    (`Insured Name`, `Mobile No`, `Policy Expiry Date`… dozens of aliases), and shows exactly how the first rows will be read.
 4. **Import & analyse**: the Overview fills with insights, a Top 20 priority worklist, renewal demand by month, and insurer/type/premium analysis.
 5. **Work the queue**: call, WhatsApp (message pre-filled) or email each customer and mark them
@@ -83,7 +83,7 @@ Responsive behavior: phones use an expandable navigation drawer; desktop keeps i
 ```text
 app/                      Next.js pages (landing, login, signup, dashboard)
 components/
-  PolicyPulseApp.tsx      Workspace: pages, filters, renewal queue, drawer
+  PoliciPulseApp.tsx      Workspace: pages, filters, renewal queue, drawer
   AnalyticsDashboard.tsx  Filterable portfolio, renewal, performance and quality reporting
   ImportModal.tsx         Multi-file import with column matching and preview
   PolicyForm.tsx          Add / edit a single policy
@@ -104,6 +104,11 @@ sample-data/              Fictional CSV files
 supabase/schema.sql       Workspace table, grants and row-level security
 supabase/migrations/      Additive database upgrades for existing projects
 ```
+
+## Site footer
+Every page uses `components/SiteFooter.tsx` for the copyright, “Made with ❤️ by Jerry” credit, and Instagram, GitHub, LinkedIn, and Buy Me a Coffee links. Update the link destinations in that component to keep all pages consistent.
+
+New exports use the PoliciPulse name. Restore also accepts backups exported under the previous application name. The original workspace module and favicon paths remain available for compatibility.
 
 ## Operational and privacy notes
 - Supabase is now the source of truth. Use a Supabase project you control and keep its database backups enabled.

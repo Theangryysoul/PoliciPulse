@@ -42,7 +42,7 @@ export function normalizeHeader(s: unknown): string {
   return String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-/** Suggest which spreadsheet column feeds each PolicyPulse field. */
+/** Suggest which spreadsheet column feeds each PoliciPulse field. */
 export function autoMapHeaders(headers: string[]): Record<FieldKey, string> {
   const result = Object.fromEntries(FIELD_KEYS.map((f) => [f, ""])) as Record<FieldKey, string>;
   const used = new Set<string>();

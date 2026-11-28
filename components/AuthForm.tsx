@@ -3,8 +3,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import SiteFooter from "./SiteFooter";
 import styles from "./AuthForm.module.css";
 
 type AuthFormProps = { mode: "login" | "signup" | "recover" | "reset-password" };
@@ -93,24 +94,24 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   const title = isReset ? "Choose a new password" : isRecovery ? "Reset your password" : isSignup ? "Create your account" : "Welcome back";
   const description = isReset
-    ? "Choose a new password for your PolicyPulse account."
+    ? "Choose a new password for your PoliciPulse account."
     : isRecovery
       ? "We’ll email you a secure link to reset your password."
       : isSignup
         ? "Create an account to keep your agency workspace synced and private."
-        : "Sign in to continue to your PolicyPulse workspace.";
+        : "Sign in to continue to your PoliciPulse workspace.";
 
   return (
     <main className={styles.page}>
       <div className={styles.backdrop} aria-hidden="true" />
-      <Link href="/" className={styles.backLink}><ArrowLeft size={15} /> Back to PolicyPulse</Link>
+      <Link href="/" className={styles.backLink}><ArrowLeft size={15} /> Back to PoliciPulse</Link>
       <section className={styles.card}>
-        <Link href="/" className={styles.brand} aria-label="PolicyPulse home">
-          <span className={styles.brandMark}><Activity size={19} strokeWidth={2.5} /></span>
-          <span>Policy<span>Pulse</span></span>
+        <Link href="/" className={styles.brand} aria-label="PoliciPulse home">
+          <img className={styles.brandMark} src="/policipulse-mark.svg" alt="" aria-hidden="true" />
+          <span>PoliciPulse</span>
         </Link>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>POLICYPULSE</span>
+          <span className={styles.eyebrow}>POLICIPULSE</span>
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
@@ -146,11 +147,12 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
         {mode === "login" && <p className={styles.switchMode}><Link href="/auth/recover">Forgot password?</Link></p>}
         {!isReset && <p className={styles.switchMode}>
-          {isSignup ? "Already have an account?" : "New to PolicyPulse?"}{" "}
+          {isSignup ? "Already have an account?" : "New to PoliciPulse?"}{" "}
           <Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create account"}</Link>
         </p>}
       </section>
-      <p className={styles.footer}>Your workspace is stored in your configured Supabase project. Do not upload real client records until your project’s access controls and privacy settings are reviewed.</p>
+      <p className={styles.privacyNote}>Your workspace is stored in your configured Supabase project. Do not upload real client records until your project’s access controls and privacy settings are reviewed.</p>
+      <SiteFooter variant="public" className={styles.siteFooter} />
     </main>
   );
 }

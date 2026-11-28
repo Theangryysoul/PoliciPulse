@@ -21,6 +21,7 @@ import AnalyticsDashboard from "./AnalyticsDashboard";
 import PolicyForm from "./PolicyForm";
 import Onboarding from "./Onboarding";
 import SettingsPage from "./SettingsPage";
+import SiteFooter from "./SiteFooter";
 import { Avatar, ColumnChart, Pair, PanelHead, PolicyTable, Stat, StatusPill } from "./ui";
 
 type Page = "Overview" | "Policy records" | "Customers" | "Import center" | "Renewal action center" | "Analytics" | "Settings";
@@ -41,7 +42,7 @@ type Toast = { id: number; msg: string; tone: "ok" | "error" };
 const prettyName = (email: string) =>
   (email.split("@")[0] || "there").replace(/[._-]+/g, " ").replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1));
 
-export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: { userId: string; userEmail: string; onSignOutAction: () => Promise<void> }) {
+export default function PoliciPulseApp({ userId, userEmail, onSignOutAction }: { userId: string; userEmail: string; onSignOutAction: () => Promise<void> }) {
   // ---- workspace (saved to the signed-in Supabase account) ----
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [imports, setImports] = useState<ImportRecord[]>([]);
@@ -285,7 +286,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
     setSavedAt(new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
   }
   const stamp = () => new Date().toISOString().slice(0, 10);
-  const fileBase = () => `PolicyPulse_${(profile.agency || profile.name || "policies").trim().replace(/[^\w]+/g, "-").replace(/^-|-$/g, "") || "policies"}`;
+  const fileBase = () => `PoliciPulse_${(profile.agency || profile.name || "policies").trim().replace(/[^\w]+/g, "-").replace(/^-|-$/g, "") || "policies"}`;
   function exportRows(list: Policy[], name?: string) {
     if (!list.length) { notify("There are no policies to download yet.", "error"); return; }
     exportPolicies(list, (p) => (isOpen(p) ? statusOf(p) : FOLLOW_UP_LABEL[p.followUp]), name ?? `${fileBase()}_${stamp()}.xlsx`);
@@ -299,7 +300,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
     if (!isEdit) { setBanner(null); setSelectedId(p.id); }
   }
   function downloadBackup() {
-    downloadJSON({ app: "PolicyPulse", version: 2, exportedAt: new Date().toISOString(), policies, imports, profile, settings }, `${fileBase()}_backup_${stamp()}.json`);
+    downloadJSON({ app: "PoliciPulse", version: 2, exportedAt: new Date().toISOString(), policies, imports, profile, settings }, `${fileBase()}_backup_${stamp()}.json`);
     notify("Backup downloaded. Keep the file somewhere safe.");
   }
   async function restoreBackup(file: File) {
@@ -320,8 +321,8 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
   const resetFilters = () => { setSearch(""); setInsurerF("All insurers"); setTypeF("All types"); setStatusF("All statuses"); setFollowF("All follow-ups"); };
   const openCustomer = (name: string, phone: string) => { setSearch(phone || name); setPage("Policy records"); };
 
-  if (loadError) return <main className="auth-loading" role="alert"><div><h1>Could not open your workspace</h1><p>{loadError}</p><p>Your existing cloud data has not been overwritten. Check your connection and Supabase setup, then try again.</p><button className="btn secondary" onClick={() => window.location.reload()}>Try again</button></div></main>;
-  if (!loaded) return <main className="auth-loading" aria-live="polite">Opening your workspace…</main>;
+  if (loadError) return <div className="workspace-status" data-theme={settings.theme}><main className="auth-loading" role="alert"><div><h1>Could not open your workspace</h1><p>{loadError}</p><p>Your existing cloud data has not been overwritten. Check your connection and Supabase setup, then try again.</p><button className="btn secondary" onClick={() => window.location.reload()}>Try again</button></div></main><SiteFooter className="status-site-footer" /></div>;
+  if (!loaded) return <div className="workspace-status" data-theme={settings.theme}><main className="auth-loading" aria-live="polite">Opening your workspace…</main><SiteFooter className="status-site-footer" /></div>;
 
   if (!profile.onboarded) {
     return (
@@ -347,7 +348,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).toUpperCase();
   const subtitle: Record<Page, string> = {
-    Overview: empty ? "Add your Excel or CSV files and PolicyPulse will analyse them for you." : "Here’s what your data says about your portfolio today.",
+    Overview: empty ? "Add your Excel or CSV files and PoliciPulse will analyse them for you." : "Here’s what your data says about your portfolio today.",
     "Policy records": "Search, filter and inspect every policy from every file.",
     Customers: "Customers grouped by phone number, with all of their policies.",
     "Import center": "Bring your spreadsheets into one searchable, traceable data layer.",
@@ -361,7 +362,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
     <section className="panel empty-hero">
       <div className="hero-icon big"><CloudUpload size={28} /></div>
       <h2>Start with your own spreadsheets</h2>
-      <p>Add the Excel or CSV files you already use. PolicyPulse cleans the data, finds duplicates, ranks renewals by urgency and builds your analysis in seconds. Imported records are saved to your private Supabase workspace.</p>
+      <p>Add the Excel or CSV files you already use. PoliciPulse cleans the data, finds duplicates, ranks renewals by urgency and builds your analysis in seconds. Imported records are saved to your private Supabase workspace.</p>
       <div className="empty-actions">
         <button className="btn primary" onClick={startImport}><Upload size={15} /> Add Excel / CSV files</button>
         <button className="btn secondary" onClick={() => setForm({ editing: null })}><PlusCircle size={14} /> Add a policy manually</button>
@@ -378,7 +379,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
   const navigate = (next: Page) => { setPage(next); setMobileNavOpen(false); };
   const sidebarContent = (
     <>
-      <div className="brand"><div className="brand-icon"><ShieldCheck size={22} /></div><div><strong>PolicyPulse</strong><small>DATA INTELLIGENCE</small></div></div>
+      <div className="brand"><img className="brand-icon" src="/policipulse-mark.svg" alt="PoliciPulse logo" /><div><strong>PoliciPulse</strong><small>DATA INTELLIGENCE</small></div></div>
       <button className="workspace" title="Open settings" aria-label="Open workspace settings" onClick={() => navigate("Settings")}><Avatar photo={profile.photo} name={userName} className="workspace-avatar" /><span className="workspace-copy"><b>{userName}</b><small>{profile.agency || `${policies.length.toLocaleString("en-IN")} policies`}</small></span><SettingsIcon size={15} /></button>
       <nav aria-label="Workspace sections">
         {["WORKSPACE", "DATA INTELLIGENCE", "INSIGHTS", "ACCOUNT"].map((group) => (
@@ -725,7 +726,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
             </section>
           ))}
 
-          <footer className="footer"><span>© 2026 PolicyPulse · Insurance data intelligence</span><span><i /> Private Supabase workspace</span></footer>
+          <SiteFooter />
         </div>
       </main>
 
@@ -765,7 +766,7 @@ export default function PolicyPulseApp({ userId, userEmail, onSignOutAction }: {
 
             <div className="drawer-section">
               <div className="source-title"><h4>SOURCE PROVENANCE</h4><span><ShieldCheck size={12} /> TRACEABLE</span></div>
-              <div className="source-card"><div className="file-icon"><FileSpreadsheet size={18} /></div>{selected.sourceSheet === "Manual entry" ? <div><b>Entered manually</b><span>Added inside PolicyPulse</span></div> : <div><b>{selected.sourceFile}</b><span>Worksheet: {selected.sourceSheet}</span><span>Excel row: {selected.sourceRow}</span></div>}</div>
+              <div className="source-card"><div className="file-icon"><FileSpreadsheet size={18} /></div>{selected.sourceSheet === "Manual entry" ? <div><b>Entered manually</b><span>Added inside PoliciPulse</span></div> : <div><b>{selected.sourceFile}</b><span>Worksheet: {selected.sourceSheet}</span><span>Excel row: {selected.sourceRow}</span></div>}</div>
               <p className="source-note">{selected.sourceSheet === "Manual entry" ? "You typed this record in yourself. Use Edit to correct any detail." : "This record came from the file above. If a number looks wrong, open that file at the row shown, or use Edit to fix it here."}</p>
             </div>
 

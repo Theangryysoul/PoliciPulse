@@ -1,235 +1,674 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent } from "react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
 import {
   ArrowDownRight,
   ArrowRight,
-  Activity,
-  BellRing,
-  Check,
-  ChevronRight,
-  Clock3,
-  FileSpreadsheet,
-  Fingerprint,
   Menu,
+  Search,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  UploadCloud,
   X,
 } from "lucide-react";
+import SiteFooter from "@/components/SiteFooter";
 import styles from "./page.module.css";
 
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
+const months = [
+  { label: "Jan", value: 0.26 },
+  { label: "Feb", value: 0.34 },
+  { label: "Mar", value: 0.21 },
+  { label: "Apr", value: 0.46 },
+  { label: "May", value: 0.58 },
+  { label: "Jun", value: 0.51 },
+  { label: "Jul", value: 0.7 },
+  { label: "Aug", value: 0.64 },
+  { label: "Sep", value: 0.81 },
+  { label: "Oct", value: 0.74 },
+  { label: "Nov", value: 0.55 },
+  { label: "Dec", value: 0.41 },
+];
+
 export default function HomePage() {
-  const [cursor, setCursor] = useState({ x: -200, y: -200 });
-  const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const navRef = useRef<HTMLElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  const reducedRef = useRef(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useGSAP(
+    () => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      reducedRef.current = reduced;
+
+      let raf = (time: number) => {
+        lenisRef.current?.raf(time * 1000);
+      };
+
+      if (!reduced) {
+        const lenis = new Lenis({
+          duration: 1.05,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.9,
+          touchMultiplier: 1.5,
+        });
+        lenisRef.current = lenis;
+        lenis.on("scroll", ScrollTrigger.update);
+        gsap.ticker.add(raf);
+        gsap.ticker.lagSmoothing(0);
+      }
+
+      // Reading progress + condensed navigation
+      if (progressRef.current) {
+        ScrollTrigger.create({
+          trigger: document.documentElement,
+          start: "top top",
+          end: "bottom bottom",
+          onUpdate: (self) => {
+            gsap.set(progressRef.current, { scaleX: self.progress });
+          },
+        });
+      }
+      ScrollTrigger.create({
+        trigger: document.documentElement,
+        start: "top -60",
+        end: "bottom bottom",
+        onToggle: (self) => {
+          headerRef.current?.classList.toggle(styles.navCondensed, self.isActive);
+        },
+      });
+
+      if (reduced) return;
+
+      // Hero timeline
+      const hero = gsap.timeline({ defaults: { ease: "power3.out" } });
+      hero
+        .from("[data-anim='kicker']", { y: 12, opacity: 0, duration: 0.6 })
+        .from("[data-anim='line']", { yPercent: 112, duration: 1.05, stagger: 0.09 }, "-=0.34")
+        .from("[data-anim='lede']", { y: 16, opacity: 0, duration: 0.7 }, "-=0.72")
+        .from("[data-anim-group='actions'] > *", { y: 12, opacity: 0, duration: 0.5, stagger: 0.07 }, "-=0.52")
+        .from("[data-anim-group='spec'] > div", { y: 10, opacity: 0, duration: 0.5, stagger: 0.06 }, "-=0.42")
+        .from("[data-anim='panel']", { y: 28, opacity: 0, duration: 0.9, ease: "power3.out" }, "-=1.15")
+        .from("[data-anim='panel-row']", { y: 10, opacity: 0, duration: 0.45, stagger: 0.07 }, "-=0.6");
+
+      // Chart draw-in
+      const line = rootRef.current?.querySelector<SVGPathElement>("[data-chart='line']");
+      if (line) {
+        const length = line.getTotalLength();
+        gsap.set(line, { strokeDasharray: length, strokeDashoffset: length });
+        gsap.set("[data-chart='point']", { scale: 0, transformOrigin: "50% 50%" });
+        hero
+          .to(line, { strokeDashoffset: 0, duration: 1.7, ease: "power2.inOut" }, "-=0.6")
+          .fromTo("[data-chart='area']", { opacity: 0 }, { opacity: 1, duration: 0.9 }, "-=1.2")
+          .to("[data-chart='point']", { scale: 1, duration: 0.45, ease: "back.out(2)" }, "-=0.55");
+      }
+
+      // Number counters
+      gsap.utils.toArray<HTMLElement>("[data-count]").forEach((element) => {
+        const target = Number(element.dataset.count ?? "0");
+        const counter = { value: 0 };
+        gsap.fromTo(
+          counter,
+          { value: 0 },
+          {
+            value: target,
+            duration: 1.5,
+            ease: "power2.out",
+            snap: { value: 1 },
+            immediateRender: false,
+            onUpdate: () => {
+              element.textContent = Math.round(counter.value).toLocaleString("en-IN");
+            },
+            scrollTrigger: { trigger: element, start: "top 92%", once: true },
+          },
+        );
+      });
+
+      // Section reveals
+      gsap.utils.toArray<HTMLElement>("[data-reveal]").forEach((element) => {
+        gsap.from(element, {
+          y: 26,
+          opacity: 0,
+          duration: 0.85,
+          ease: "power3.out",
+          immediateRender: false,
+          scrollTrigger: { trigger: element, start: "top 88%", once: true },
+        });
+      });
+
+      // Ledger mini-visuals
+      gsap.from("[data-anim='grid-row']", {
+        y: 8,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.07,
+        ease: "power2.out",
+        immediateRender: false,
+        scrollTrigger: { trigger: "[data-anim-group='grid']", start: "top 90%", once: true },
+      });
+      gsap.from("[data-anim-group='bars'] i", {
+        scaleX: 0,
+        transformOrigin: "left center",
+        duration: 0.9,
+        stagger: 0.09,
+        ease: "power3.out",
+        immediateRender: false,
+        scrollTrigger: { trigger: "[data-anim-group='bars']", start: "top 90%", once: true },
+      });
+      gsap.from("[data-anim='hit']", {
+        x: -10,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.1,
+        ease: "power2.out",
+        immediateRender: false,
+        scrollTrigger: { trigger: "[data-anim-group='search']", start: "top 90%", once: true },
+      });
+
+      // Renewal horizon: bars grow with scroll
+      gsap.set("[data-anim-group='horizon'] i", { scaleY: 0, transformOrigin: "bottom center" });
+      gsap.to("[data-anim-group='horizon'] i", {
+        scaleY: 1,
+        duration: 1,
+        ease: "none",
+        stagger: { each: 0.035, from: "start" },
+        scrollTrigger: {
+          trigger: "[data-anim-group='horizon']",
+          start: "top 78%",
+          end: "bottom 62%",
+          scrub: 0.6,
+        },
+      });
+
+      return () => {
+        gsap.ticker.remove(raf);
+        lenisRef.current?.destroy();
+        lenisRef.current = null;
+      };
+    },
+    { scope: rootRef },
+  );
+
+  function handleAnchor(event: MouseEvent<HTMLAnchorElement>) {
+    const href = event.currentTarget.getAttribute("href");
+    if (!href || !href.startsWith("#")) return;
+    const target = document.querySelector(href);
+    if (!target) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    const element = target as HTMLElement;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(element, { offset: -88, duration: 1.15 });
+    } else {
+      element.scrollIntoView({ behavior: reducedRef.current ? "auto" : "smooth", block: "start" });
+    }
+  }
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!menuOpen) return;
-    navRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+    menuRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenu();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !menuRef.current?.contains(target) &&
+        !menuButtonRef.current?.contains(target)
+      ) {
         setMenuOpen(false);
-        menuButtonRef.current?.focus();
       }
     };
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !navRef.current?.contains(event.target) && !menuButtonRef.current?.contains(event.target)) setMenuOpen(false);
-    };
     const desktop = window.matchMedia("(min-width: 761px)");
-    const resize = () => { if (desktop.matches) setMenuOpen(false); };
-    document.addEventListener("keydown", dismiss);
-    document.addEventListener("pointerdown", outside);
-    desktop.addEventListener("change", resize);
+    const onResize = () => {
+      if (desktop.matches) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    desktop.addEventListener("change", onResize);
     return () => {
-      document.removeEventListener("keydown", dismiss);
-      document.removeEventListener("pointerdown", outside);
-      desktop.removeEventListener("change", resize);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      desktop.removeEventListener("change", onResize);
     };
   }, [menuOpen]);
 
-  useEffect(() => {
-    const moveCursor = (event: MouseEvent) => {
-      setCursor({ x: event.clientX, y: event.clientY });
-    };
-
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add(styles.visible);
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-
-    document.querySelectorAll("[data-reveal]").forEach((element) => {
-      revealObserver.observe(element);
-    });
-
-    window.addEventListener("mousemove", moveCursor);
-    return () => {
-      window.removeEventListener("mousemove", moveCursor);
-      revealObserver.disconnect();
-    };
-  }, []);
-
   return (
-    <main className={styles.site}>
-      <div
-        className={styles.cursorGlow}
-        style={{ transform: `translate3d(${cursor.x - 180}px, ${cursor.y - 180}px, 0)` }}
-        aria-hidden="true"
-      />
-      <div className={styles.noise} aria-hidden="true" />
+    <main className={styles.site} ref={rootRef}>
+      <div className={styles.progress} ref={progressRef} aria-hidden="true" />
 
-      <header className={styles.nav}>
-        <a className={styles.brand} href="#top" aria-label="PolicyPulse home">
-          <span className={styles.brandMark}><Activity size={19} strokeWidth={2.5} /></span>
-          <span>Policy<span className={styles.brandAccent}>Pulse</span></span>
-        </a>
+      <header className={styles.nav} ref={headerRef}>
+        <div className={styles.navWrap}>
+          <a className={styles.brand} href="#top" aria-label="PoliciPulse home" onClick={handleAnchor}>
+            <img className={styles.brandMark} src="/policipulse-mark.svg" alt="" aria-hidden="true" />
+            <span>PoliciPulse</span>
+          </a>
 
-        <nav ref={navRef} id="site-navigation" aria-label="Main navigation" className={`${styles.navLinks} ${menuOpen ? styles.navLinksOpen : ""}`} onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null) && event.relatedTarget !== menuButtonRef.current) setMenuOpen(false);
-        }}>
-          <a href="#platform" onClick={() => setMenuOpen(false)}>Platform</a>
-          <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How it works</a>
-          <a href="#security" onClick={() => setMenuOpen(false)}>Security</a>
-        </nav>
+          <nav
+            id="site-navigation"
+            aria-label="Main navigation"
+            ref={menuRef}
+            className={`${styles.navLinks} ${menuOpen ? styles.navLinksOpen : ""}`}
+            onBlur={(event) => {
+              if (
+                !event.currentTarget.contains(event.relatedTarget as Node | null) &&
+                event.relatedTarget !== menuButtonRef.current
+              ) {
+                setMenuOpen(false);
+              }
+            }}
+          >
+            <a href="#platform" onClick={handleAnchor}>Platform</a>
+            <a href="#how-it-works" onClick={handleAnchor}>How it works</a>
+            <a href="#security" onClick={handleAnchor}>Security</a>
+          </nav>
 
-        <div className={styles.navActions}>
-          <a className={styles.signIn} href="/login">Log in <ArrowRight size={15} /></a>
-          <button ref={menuButtonRef} type="button" className={styles.menuButton} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} aria-controls="site-navigation">
-            {menuOpen ? <X size={21} /> : <Menu size={21} />}
-          </button>
+          <div className={styles.navActions}>
+            <a className={styles.signIn} href="/login">Log in</a>
+            <a className={styles.navCta} href="/signup">Get started</a>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              className={styles.menuButton}
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              aria-controls="site-navigation"
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
       </header>
 
       <section className={styles.hero} id="top">
-        <div className={styles.heroCopy}>
-          <div className={styles.eyebrow}><span className={styles.liveDot} /> THE SMARTER WAY TO MANAGE POLICIES</div>
-          <h1>Every policy.<br />One <span className={styles.gradientText}>clear picture.</span></h1>
-          <p className={styles.heroDescription}>
-            Turn scattered insurance spreadsheets into a live, organised view of your portfolio.
-            Catch renewals early. Find customer details fast. Stay one step ahead.
-          </p>
-          <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href="/signup">Get started <ArrowRight size={17} /></a>
-            <a className={styles.textButton} href="#how-it-works">See how it works <ArrowDownRight size={17} /></a>
-          </div>
-          <div className={styles.trustLine}>
-            <div className={styles.avatarStack}>
-              <span>PP</span><span>IN</span><span>✓</span>
-            </div>
-            <p><strong>Built for clarity.</strong><br /><span>Designed around your existing spreadsheets.</span></p>
-          </div>
-        </div>
+        <div className={`${styles.wrap} ${styles.heroGrid}`}>
+          <div className={styles.heroCopy}>
+            <p className={styles.kicker} data-anim="kicker">
+              <span className={styles.kickerIndex}>01</span>
+              Policy intelligence for independent agencies
+            </p>
 
-        <div className={styles.heroVisual} aria-label="Preview of the PolicyPulse dashboard">
-          <div className={`${styles.orbit} ${styles.orbitOne}`} />
-          <div className={`${styles.orbit} ${styles.orbitTwo}`} />
-          <div className={styles.floatTag}><span className={styles.floatIcon}><BellRing size={15} /></span><span><strong>Renewal alert</strong><small>5 days remaining</small></span><span className={styles.alertPing} /></div>
-          <div className={styles.dashboardCard}>
-            <div className={styles.cardTop}>
-              <div><span className={styles.miniLabel}>YOUR PORTFOLIO</span><h3>Good morning <span>✳</span></h3></div>
-              <div className={styles.profile}>PP</div>
+            <h1 className={styles.display}>
+              <span className={styles.line}>
+                <span className={styles.lineInner} data-anim="line">Know what renews</span>
+              </span>
+              <span className={styles.line}>
+                <span className={styles.lineInner} data-anim="line">before it <em>renews.</em></span>
+              </span>
+            </h1>
+
+            <p className={styles.lede} data-anim="lede">
+              PoliciPulse turns scattered insurance spreadsheets into one searchable
+              portfolio — every policy, customer, premium and expiry date in a single
+              view you can actually read.
+            </p>
+
+            <div className={styles.heroActions} data-anim-group="actions">
+              <a className={styles.buttonPrimary} href="/signup">
+                Create a workspace <ArrowRight size={16} />
+              </a>
+              <a className={styles.buttonGhost} href="#how-it-works" onClick={handleAnchor}>
+                How it works <ArrowDownRight size={16} />
+              </a>
             </div>
-            <div className={styles.metricGrid}>
-              <div className={styles.metricCard}><span>Total policies</span><strong>1,284</strong><small className={styles.positive}><TrendingUp size={12} /> Portfolio overview</small></div>
-              <div className={styles.metricCard}><span>Due this month</span><strong>28</strong><small className={styles.warningText}><Clock3 size={12} /> Action needed</small></div>
-            </div>
-            <div className={styles.chartCard}>
-              <div className={styles.chartHeader}><span>Policy activity</span><span className={styles.chartPeriod}>Last 6 months⌄</span></div>
-              <div className={styles.chartArea}>
-                <div className={styles.chartLines}><i /><i /><i /><i /></div>
-                <svg viewBox="0 0 440 112" preserveAspectRatio="none" className={styles.chartSvg} role="img" aria-label="Illustrative rising policy activity chart">
-                  <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#55e0c0" stopOpacity=".28" /><stop offset="100%" stopColor="#55e0c0" stopOpacity="0" /></linearGradient></defs>
-                  <path d="M0 88 C35 84 35 64 72 72 S115 91 145 59 S190 70 218 47 S263 58 292 34 S337 48 367 23 S410 30 440 8 L440 112 L0 112 Z" fill="url(#chartFill)" />
-                  <path d="M0 88 C35 84 35 64 72 72 S115 91 145 59 S190 70 218 47 S263 58 292 34 S337 48 367 23 S410 30 440 8" fill="none" stroke="#55e0c0" strokeWidth="3" strokeLinecap="round" />
-                  <circle cx="367" cy="23" r="5" fill="#101f2a" stroke="#75f0d1" strokeWidth="3" />
-                </svg>
+
+            <dl className={styles.specStrip} data-anim-group="spec">
+              <div>
+                <dt>Import</dt>
+                <dd>Excel & CSV</dd>
               </div>
-              <div className={styles.chartMonths}><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span></div>
+              <div>
+                <dt>Storage</dt>
+                <dd>Your own Supabase project</dd>
+              </div>
+              <div>
+                <dt>Export</dt>
+                <dd>JSON backup, any time</dd>
+              </div>
+            </dl>
+          </div>
+
+          <figure className={styles.panel} data-anim="panel">
+            <div className={styles.panelBar}>
+              <span>Portfolio — Example Agency</span>
+              <span className={styles.panelTag}>Fictional data</span>
             </div>
-            <div className={styles.tablePreview}>
-              <div className={styles.tableTitle}>Upcoming renewals <span>View all <ChevronRight size={12} /></span></div>
-              <div className={styles.policyRow}><span className={styles.companyIcon}>A</span><span className={styles.policyName}>Aarav Mehta<small>Health · PP-2048</small></span><span className={styles.dueBadge}>In 2 days</span></div>
-              <div className={styles.policyRow}><span className={`${styles.companyIcon} ${styles.companyIconBlue}`}>S</span><span className={styles.policyName}>Simran Kaur<small>Motor · PP-2091</small></span><span className={`${styles.dueBadge} ${styles.dueBadgeBlue}`}>In 5 days</span></div>
+
+            <div className={styles.panelHead}>
+              <div>
+                <span className={styles.panelLabel}>Active policies</span>
+                <strong className={styles.figure} data-count="1284">1,284</strong>
+              </div>
+              <div className={styles.figureAside}>
+                <span>Renewals in 30 days</span>
+                <strong data-count="28">28</strong>
+                <small>Across 11 insurers</small>
+              </div>
+            </div>
+
+            <div className={styles.chart}>
+              <svg
+                viewBox="0 0 440 150"
+                preserveAspectRatio="none"
+                className={styles.chartSvg}
+                role="img"
+                aria-label="Illustrative chart of policy activity rising over six months"
+              >
+                <g className={styles.chartGrid}>
+                  <line x1="0" y1="25" x2="440" y2="25" />
+                  <line x1="0" y1="62" x2="440" y2="62" />
+                  <line x1="0" y1="99" x2="440" y2="99" />
+                  <line x1="0" y1="136" x2="440" y2="136" />
+                </g>
+                <path
+                  className={styles.chartArea}
+                  data-chart="area"
+                  d="M0 120 C40 116 48 92 88 99 S140 116 176 78 S232 88 268 58 S318 74 352 34 S402 44 440 18 L440 150 L0 150 Z"
+                />
+                <path
+                  className={styles.chartLine}
+                  data-chart="line"
+                  d="M0 120 C40 116 48 92 88 99 S140 116 176 78 S232 88 268 58 S318 74 352 34 S402 44 440 18"
+                />
+                <circle className={styles.chartPoint} data-chart="point" cx="440" cy="18" r="4" />
+              </svg>
+              <div className={styles.chartAxis}>
+                <span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span>
+              </div>
+            </div>
+
+            <ul className={styles.panelList}>
+              <li className={styles.panelRow} data-anim="panel-row">
+                <span className={styles.rowName}>Aarav Mehta<small>Health · PP-2048</small></span>
+                <span className={styles.rowDate}>21 Oct</span>
+                <span className={`${styles.badge} ${styles.badgeUrgent}`}>2 days</span>
+              </li>
+              <li className={styles.panelRow} data-anim="panel-row">
+                <span className={styles.rowName}>Simran Kaur<small>Motor · PP-2091</small></span>
+                <span className={styles.rowDate}>24 Oct</span>
+                <span className={styles.badge}>5 days</span>
+              </li>
+              <li className={styles.panelRow} data-anim="panel-row">
+                <span className={styles.rowName}>Rohan Mehta<small>Life · PP-2114</small></span>
+                <span className={styles.rowDate}>02 Nov</span>
+                <span className={styles.badge}>14 days</span>
+              </li>
+            </ul>
+
+            <figcaption className={styles.panelCaption}>
+              Renewals are ordered by what needs attention first — never by import order.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className={styles.ledger} id="platform">
+        <div className={styles.wrap}>
+          <div className={styles.sectionHead} data-reveal>
+            <p className={styles.kicker}>
+              <span className={styles.kickerIndex}>02</span>
+              The workspace
+            </p>
+            <h2 className={styles.sectionTitle}>
+              A ledger for your book of business — not another dashboard to babysit.
+            </h2>
+          </div>
+
+          <div className={styles.ledgerRows}>
+            <article className={styles.ledgerRow} data-reveal>
+              <p className={styles.rowIndex}>01</p>
+              <div className={styles.rowText}>
+                <h3>Bring your spreadsheets in</h3>
+                <p>
+                  Upload the Excel files you already keep. PoliciPulse maps the columns,
+                  flags the rows it cannot read and shows you the result before anything
+                  is written.
+                </p>
+              </div>
+              <div className={styles.rowVisual}>
+                <div className={styles.gridPreview} data-anim-group="grid" aria-hidden="true">
+                  <div className={styles.gridHead}>
+                    <span>Customer</span><span>Policy</span><span>Expiry</span>
+                  </div>
+                  <div className={styles.gridRow} data-anim="grid-row">
+                    <span>Aarav Mehta</span><span>PP-2048</span><span>21 Oct</span>
+                  </div>
+                  <div className={styles.gridRow} data-anim="grid-row">
+                    <span>Simran Kaur</span><span>PP-2091</span><span>24 Oct</span>
+                  </div>
+                  <div className={styles.gridRow} data-anim="grid-row">
+                    <span>Rohan Mehta</span><span>PP-2114</span><span>02 Nov</span>
+                  </div>
+                  <div className={styles.gridRow} data-anim="grid-row">
+                    <span>Neha Sharma</span><span>PP-2130</span><span>19 Nov</span>
+                  </div>
+                  <div className={styles.gridRow} data-anim="grid-row">
+                    <span>Import ready</span><span className={styles.gridOk}>4 rows</span><span>—</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article className={styles.ledgerRow} data-reveal>
+              <p className={styles.rowIndex}>02</p>
+              <div className={styles.rowText}>
+                <h3>Renewals, before they sneak up</h3>
+                <p>
+                  Expiry dates are sorted into the order they matter. One screen tells you
+                  what expires this week, what is worth chasing, and who to call first.
+                </p>
+              </div>
+              <div className={styles.rowVisual}>
+                <div className={styles.barsPreview} data-anim-group="bars" aria-hidden="true">
+                  <div className={`${styles.barsRow} ${styles.barsRowHot}`}>
+                    <span>This week</span><span className={styles.barsTrack}><i style={{ width: "88%" }} /></span><span>9</span>
+                  </div>
+                  <div className={styles.barsRow}>
+                    <span>30 days</span><span className={styles.barsTrack}><i style={{ width: "62%" }} /></span><span>28</span>
+                  </div>
+                  <div className={styles.barsRow}>
+                    <span>90 days</span><span className={styles.barsTrack}><i style={{ width: "40%" }} /></span><span>74</span>
+                  </div>
+                  <div className={styles.barsRow}>
+                    <span>12 months</span><span className={styles.barsTrack}><i style={{ width: "18%" }} /></span><span>312</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article className={styles.ledgerRow} data-reveal>
+              <p className={styles.rowIndex}>03</p>
+              <div className={styles.rowText}>
+                <h3>Answers without the hunt</h3>
+                <p>
+                  Search by customer, phone number or policy number and get one result,
+                  not twelve open tabs. Every answer keeps a trail back to its source file.
+                </p>
+              </div>
+              <div className={styles.rowVisual}>
+                <div className={styles.searchPreview} data-anim-group="search" aria-hidden="true">
+                  <div className={styles.searchField}>
+                    <Search size={13} />
+                    <span>98765 43210</span>
+                    <kbd>↵</kbd>
+                  </div>
+                  <div className={styles.searchHit} data-anim="hit">
+                    <span className={styles.searchHitMark}>SM</span>
+                    <span className={styles.searchHitText}>Simran Kaur<small>Motor · PP-2091</small></span>
+                    <span className={styles.searchHitMeta}>21 Oct</span>
+                  </div>
+                  <div className={styles.searchHit} data-anim="hit">
+                    <span className={styles.searchHitMark}>SM</span>
+                    <span className={styles.searchHitText}>Simran Malhotra<small>Health · PP-2166</small></span>
+                    <span className={styles.searchHitMeta}>08 Dec</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.horizon} data-anim-group="horizon" aria-label="Renewal horizon">
+        <div className={`${styles.wrap} ${styles.horizonGrid}`}>
+          <div className={styles.horizonSticky}>
+            <p className={styles.kicker}>
+              <span className={styles.kickerIndex}>03</span>
+              Renewal horizon
+            </p>
+            <h2 className={styles.sectionTitle}>Twelve months of expiry, in one glance.</h2>
+            <div className={styles.horizonChart} aria-hidden="true">
+              {months.map((month, index) => (
+                <div
+                  key={month.label}
+                  className={`${styles.horizonBar} ${index === 9 ? styles.horizonBarHot : ""}`}
+                >
+                  <i style={{ "--h": `${month.value * 100}%` } as CSSProperties} />
+                  <span>{month.label}</span>
+                </div>
+              ))}
             </div>
           </div>
-          <div className={styles.floatChip}><span><Check size={14} /></span> All your sheets, in sync</div>
-          <div className={`${styles.sparkle} ${styles.sparkleOne}`}>✳</div><div className={`${styles.sparkle} ${styles.sparkleTwo}`}>✦</div>
-        </div>
-        <div className={styles.scrollHint}><span /> SCROLL TO EXPLORE</div>
-      </section>
 
-      <section className={styles.logoStrip} aria-label="Designed for your workflow">
-        <p>FROM SPREADSHEETS TO SMARTER DECISIONS</p>
-        <div><span><FileSpreadsheet size={17} /> Excel-ready</span><span><ShieldCheck size={17} /> Privacy-minded</span><span><Clock3 size={17} /> Renewal-aware</span><span><Fingerprint size={17} /> Built for your workflow</span></div>
-      </section>
+          <div className={styles.horizonCopy}>
+            <div className={styles.horizonNote} data-reveal>
+              <h3>Quiet months are the dangerous ones.</h3>
+              <p>
+                A policy that expires in November is decided in September. The horizon
+                chart shows the shape of the year, so you can plan renewals before they
+                turn into churn.
+              </p>
+              <dl>
+                <div><dt>Peak month</dt><dd>September</dd></div>
+                <div><dt>Earliest expiry</dt><dd>21 Oct</dd></div>
+              </dl>
+            </div>
 
-      <section className={styles.features} id="platform">
-        <div className={`${styles.sectionIntro} ${styles.reveal}`} data-reveal>
-          <div className={styles.eyebrow}>LESS ADMIN. MORE CONTROL.</div>
-          <h2>Your data has a lot to say.<br /><span className={styles.mutedText}>Make it easier to hear.</span></h2>
-          <p>PolicyPulse gives your everyday insurance workflow a calmer, clearer home — without changing how you work with Excel.</p>
-        </div>
-        <div className={styles.featureGrid}>
-          <article className={`${styles.featureCard} ${styles.featureCardLarge} ${styles.reveal}`} data-reveal>
-            <div className={styles.featureIcon}><UploadCloud size={21} /></div>
-            <span className={styles.featureNumber}>01 / IMPORT</span>
-            <h3>Bring your sheets together.</h3>
-            <p>Upload policy spreadsheets and get one organised view of your insurance portfolio.</p>
-            <div className={styles.fileStack}><div className={styles.fileRow}><span className={styles.excelIcon}>X</span><span>health_policies.xlsx</span><Check size={15} /></div><div className={`${styles.fileRow} ${styles.fileRowOffset}`}><span className={styles.excelIcon}>X</span><span>motor_clients.xlsx</span><Check size={15} /></div><div className={`${styles.fileRow} ${styles.fileRowOffsetTwo}`}><span className={styles.excelIcon}>X</span><span>life_cover_2026.xlsx</span><Check size={15} /></div><div className={styles.importStatus}><span className={styles.liveDot} /> 3 spreadsheets ready to review</div></div>
-          </article>
-          <article className={`${styles.featureCard} ${styles.reveal}`} data-reveal>
-            <div className={`${styles.featureIcon} ${styles.featureIconAmber}`}><BellRing size={21} /></div>
-            <span className={styles.featureNumber}>02 / STAY AHEAD</span>
-            <h3>Renewals, before they sneak up.</h3>
-            <p>See upcoming expiry dates at a glance and know which policies need attention first.</p>
-            <div className={styles.renewalMini}><div><span className={styles.renewalDate}>OCT <strong>21</strong></span><span className={styles.renewalPerson}>Policy renewal<small>5 days remaining</small></span></div><span className={styles.urgentDot} /></div>
-          </article>
-          <article className={`${styles.featureCard} ${styles.reveal}`} data-reveal>
-            <div className={`${styles.featureIcon} ${styles.featureIconPurple}`}><Sparkles size={21} /></div>
-            <span className={styles.featureNumber}>03 / FIND FAST</span>
-            <h3>Answers without the hunt.</h3>
-            <p>Find a policy by customer, phone number or policy ID — without opening every file.</p>
-            <div className={styles.searchMini}><span className={styles.searchGlyph}>⌕</span><span>Search policy or phone...</span><kbd>↵</kbd></div>
-            <div className={styles.searchResult}><span className={styles.searchResultIcon}>SM</span><span><strong>Simran Mehta</strong><small>Policy #PP-2091</small></span><ChevronRight size={15} /></div>
-          </article>
+            <div className={styles.horizonNote} data-reveal>
+              <h3>One owner, one number.</h3>
+              <p>
+                Follow-ups sit on the policy, not in a separate tracker. Mark a customer
+                as interested and the renewal action centre keeps the date visible until
+                it is closed.
+              </p>
+              <dl>
+                <div><dt>Open follow-ups</dt><dd>18</dd></div>
+                <div><dt>Closed this quarter</dt><dd>146</dd></div>
+              </dl>
+            </div>
+
+            <div className={styles.horizonNote} data-reveal>
+              <h3>Every number stays traceable.</h3>
+              <p>
+                Each imported row remembers its file, sheet and row number, so a figure in
+                the dashboard can always be traced back to the spreadsheet it came from.
+              </p>
+              <dl>
+                <div><dt>Source rows</dt><dd>1,284</dd></div>
+                <div><dt>Imported files</dt><dd>4</dd></div>
+              </dl>
+            </div>
+          </div>
         </div>
       </section>
 
       <section className={styles.workflow} id="how-it-works">
-        <div className={`${styles.workflowCopy} ${styles.reveal}`} data-reveal>
-          <div className={styles.eyebrow}>A SIMPLE, BETTER FLOW</div>
-          <h2>From scattered files<br />to <span className={styles.gradientText}>in-control.</span></h2>
-          <p>No complicated setup. No new spreadsheet habits to learn. Just a clearer way to work with the information you already have.</p>
-          <a href="/signup" className={styles.primaryButton}>Get started <ArrowRight size={17} /></a>
-        </div>
-        <div className={`${styles.steps} ${styles.reveal}`} data-reveal>
-          <div className={styles.stepLine} />
-          <div className={styles.step}><span className={styles.stepNum}>01</span><div><h3>Upload your spreadsheets</h3><p>Start with the Excel files you already use.</p></div><span className={styles.stepCheck}><UploadCloud size={17} /></span></div>
-          <div className={styles.step}><span className={styles.stepNum}>02</span><div><h3>Review your portfolio</h3><p>Bring customers, insurers and policies into one view.</p></div><span className={styles.stepCheck}><Activity size={17} /></span></div>
-          <div className={styles.step}><span className={styles.stepNum}>03</span><div><h3>Act at the right time</h3><p>Spot renewals and look up details without the scramble.</p></div><span className={styles.stepCheck}><BellRing size={17} /></span></div>
+        <div className={styles.wrap}>
+          <div className={styles.sectionHead} data-reveal>
+            <p className={styles.kicker}>
+              <span className={styles.kickerIndex}>04</span>
+              How it works
+            </p>
+            <h2 className={styles.sectionTitle}>Three steps. No new habits to learn.</h2>
+          </div>
+
+          <ol className={styles.steps}>
+            <li className={styles.step} data-reveal>
+              <span className={styles.stepIndex}>01</span>
+              <div>
+                <h3>Upload the sheets you already use</h3>
+                <p>
+                  Drop in an Excel or CSV export. Column mapping is suggested, not
+                  required — correct it once and reuse it next time.
+                </p>
+              </div>
+              <div className={styles.stepMeta}>
+                <span>Formats</span>
+                <strong>.xlsx · .csv</strong>
+              </div>
+            </li>
+            <li className={styles.step} data-reveal>
+              <span className={styles.stepIndex}>02</span>
+              <div>
+                <h3>Review the portfolio</h3>
+                <p>
+                  Duplicates are merged, new rows are added, changed rows are updated in
+                  place and rejected rows are listed with the reason.
+                </p>
+              </div>
+              <div className={styles.stepMeta}>
+                <span>Import log</span>
+                <strong>Every file</strong>
+              </div>
+            </li>
+            <li className={styles.step} data-reveal>
+              <span className={styles.stepIndex}>03</span>
+              <div>
+                <h3>Act at the right time</h3>
+                <p>
+                  Renewals surface, customers are searchable and follow-ups stay attached
+                  to the policy they belong to.
+                </p>
+              </div>
+              <div className={styles.stepMeta}>
+                <span>Reminder window</span>
+                <strong>90 days out</strong>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section className={`${styles.security} ${styles.reveal}`} id="security" data-reveal>
-        <div className={styles.securityIcon}><ShieldCheck size={24} /></div>
-        <div><span className={styles.eyebrow}>BUILT AROUND YOUR DATA</span><h2>Clarity should come with care.</h2><p>PolicyPulse is designed to make policy information easier to manage. Review your data and access settings carefully before using real customer records.</p></div>
-        <a href="/signup" className={styles.outlineButton}>Explore workspace <ArrowRight size={16} /></a>
+      <section className={styles.security} id="security">
+        <div className={`${styles.wrap} ${styles.securityInner}`}>
+          <span className={styles.securityIcon} aria-hidden="true">
+            <ShieldCheck size={20} />
+          </span>
+          <div>
+            <p className={styles.kicker}>
+              <span className={styles.kickerIndex}>05</span>
+              Data
+            </p>
+            <h2>Clarity should come with care.</h2>
+            <p>
+              Your workspace lives in the Supabase project you configure, guarded by your
+              own row-level security policies. Review access settings before you upload
+              real customer records — this demo ships with fictional data only.
+            </p>
+          </div>
+          <a className={styles.buttonGhost} href="/signup">
+            Open a workspace <ArrowRight size={15} />
+          </a>
+        </div>
       </section>
 
-      <footer className={styles.footer}>
-        <a className={styles.brand} href="#top"><span className={styles.brandMark}><Activity size={18} strokeWidth={2.5} /></span><span>Policy<span className={styles.brandAccent}>Pulse</span></span></a>
-        <span>One clear picture of every policy.</span>
-        <span>© 2026 PolicyPulse · Prototype experience</span>
-      </footer>
+      <SiteFooter variant="public" className={styles.siteFooter} />
     </main>
   );
 }

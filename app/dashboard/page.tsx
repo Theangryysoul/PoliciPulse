@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import PolicyPulseApp from "@/components/PolicyPulseApp";
+import PoliciPulseApp from "@/components/PoliciPulseApp";
+import SiteFooter from "@/components/SiteFooter";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
 // @ts-ignore Next.js processes this global stylesheet import at build time.
 import "./dashboard.css";
@@ -53,7 +54,7 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
-  if (error && !account) return <main className="auth-loading" role="alert"><div><p>{error}</p><button className="btn secondary" onClick={() => window.location.reload()}>Try again</button><p><a href="/login">Return to sign in</a></p></div></main>;
-  if (!account) return <main className="auth-loading" aria-live="polite">Opening your workspace…</main>;
-  return <PolicyPulseApp key={account.id} userId={account.id} userEmail={account.email} onSignOutAction={signOut} />;
+  if (error && !account) return <div className="workspace-status"><main className="auth-loading" role="alert"><div><p>{error}</p><button className="btn secondary" onClick={() => window.location.reload()}>Try again</button><p><a href="/login">Return to sign in</a></p></div></main><SiteFooter className="status-site-footer" /></div>;
+  if (!account) return <div className="workspace-status"><main className="auth-loading" aria-live="polite">Opening your workspace…</main><SiteFooter className="status-site-footer" /></div>;
+  return <PoliciPulseApp key={account.id} userId={account.id} userEmail={account.email} onSignOutAction={signOut} />;
 }

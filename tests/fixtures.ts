@@ -44,7 +44,7 @@ export function makeWorkspace(): Required<Workspace> {
 }
 
 export function makeBackup(workspace = makeWorkspace()) {
-  return { app: "PolicyPulse", version: 2, exportedAt: TEST_NOW.toISOString(), ...workspace };
+  return { app: "PoliciPulse", version: 2, exportedAt: TEST_NOW.toISOString(), ...workspace };
 }
 
 function policyRow(policy: Policy) {

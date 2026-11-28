@@ -83,7 +83,7 @@ export function downloadTemplate() {
   ]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Policies");
-  XLSX.writeFile(wb, "policypulse-template.xlsx");
+  XLSX.writeFile(wb, "policipulse-template.xlsx");
 }
 
 export function downloadRows(rows: Record<string, unknown>[], sheetName: string, fileName: string) {

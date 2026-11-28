@@ -1,6 +1,6 @@
 # Sample files (fictional)
 
-Use these only to try PolicyPulse before importing your own data.
+Use these only to try PoliciPulse before importing your own data.
 
 - `demo-insurer-a.csv` mimics a messy insurer report: a title line above the headers, dd/mm/yyyy and dd-Mon-yyyy dates,
   "Rs. 14,500/-" premiums, `+91` phone formats, a row with no customer name (it is skipped and listed), and no insurer column
